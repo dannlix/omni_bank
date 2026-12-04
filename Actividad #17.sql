@@ -1,33 +1,8 @@
-
-SELECT 
-    t.transaction_id,
-    t.account_id,
-    t.tx_timestamp,
-    t.amount,
-
-    SUM(t.amount) OVER (
-        PARTITION BY t.account_id
-        ORDER BY t.tx_timestamp ASC, t.transaction_id ASC
-        ROWS BETWEEN 1 PRECEDING AND CURRENT ROW
-    ) AS rolling_sum_2_events,
-
-    AVG(t.amount) OVER (
-        PARTITION BY t.account_id
-        ORDER BY t.tx_timestamp ASC, t.transaction_id ASC
-        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-        EXCLUDE CURRENT ROW
-    ) AS avg_other_events
-
-FROM transactions t
-ORDER BY 
-    t.account_id ASC, 
-    t.tx_timestamp ASC, 
-    t.transaction_id ASC;
-
-SELECT 
-    account_id,
-    COUNT(transaction_id) AS total_events,
-    SUM(amount) AS total_amount
-FROM transactions
-GROUP BY account_id
-ORDER BY account_id ASC;
+Reference Solution
+SELECT account_id, transaction_id, amount,
+       SUM(amount) OVER (PARTITION BY account_id ORDER BY tx_timestamp, transaction_id
+                         ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS last_two_gross,
+       AVG(amount) OVER (PARTITION BY account_id ORDER BY tx_timestamp, transaction_id
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+                         EXCLUDE CURRENT ROW) AS other_movements_average
+FROM core.transactions ORDER BY account_id, tx_timestamp, transaction_id;
